@@ -1,0 +1,72 @@
+services:
+
+  webserver:
+    image: caddy:2.11-alpine
+    container_name: caddy
+    depends_on:
+      php:
+        condition: service_healthy
+    ports:
+      - "88:80"
+      - "448:443"
+    volumes:
+      - ./docker/conf/Caddyfile:/etc/caddy/Caddyfile
+      - fpm_share:/var/www/api
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    networks:
+      - frontend
+
+  php:
+    container_name: ops-api
+    build:
+      context: .
+      dockerfile: ./docker/Dockerfile
+    environment:
+       DATABASE_URL: "pgsql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pgsql:5432/${POSTGRES_DB}?serverVersion=16&charset=utf8"
+       APP_SECRET: ${APP_SECRET}
+       CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+    depends_on:
+      pgsql:
+        condition: service_healthy
+    networks:
+      - backend
+      - frontend
+    volumes:
+      - fpm_share:/var/www/api
+    healthcheck:
+      test: ["CMD-SHELL", "php -v >/dev/null 2>&1 && php-fpm -t >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  
+  pgsql:
+    container_name: pgsql
+    image: postgres:16.14
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eval}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-db_eval}
+    volumes:
+      - pgsql_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U ${POSTGRES_USER:-eval} -d ${POSTGRES_DB:-db_eval}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+volumes:
+  pgsql_data:
+  fpm_share:
+
+networks:
+  backend:
+  frontend:

@@ -42,6 +42,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Copy config templates
 COPY ./docker/conf/conf.ini "$PHP_INI_DIR/php.ini"
 
+COPY ./docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
 
 # Set working directory
 WORKDIR /var/www/api
@@ -57,4 +60,4 @@ RUN git config --global --add safe.directory /var/www/api
 
 EXPOSE 9000
 
-CMD ["php-fpm"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
