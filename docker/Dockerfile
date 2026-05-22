@@ -2,6 +2,9 @@ FROM php:8.4-fpm-trixie
 
 LABEL AUTHOR="Christian Lionel Kimbembe <christianlionel.kimbembe@sgp.fr>"
 
+ENV APP_ENV=prod
+ENV APP_DEBUG=false
+
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     git \
@@ -37,13 +40,20 @@ RUN pecl install xdebug \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Copy config templates
-COPY ./conf/conf.ini /usr/local/etc/php/conf.d/conf.ini
+COPY ./docker/conf/conf.ini "$PHP_INI_DIR/php.ini"
+
 
 # Set working directory
 WORKDIR /var/www/api
 
+# copy project files
+COPY --chown=www-data:www-data ./ops-api .
+
+RUN composer install --no-dev --optimize-autoloader
+
 # Mark repo as safe (useful for containers mounting host volumes)
 RUN git config --global --add safe.directory /var/www/api
+
 
 EXPOSE 9000
 

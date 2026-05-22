@@ -1,0 +1,11 @@
+
+vendor/
+.env.local
+.env
+.env.*
+
+/var/
+
+.idea/
+.vscode/
+tests/
